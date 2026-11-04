@@ -117,7 +117,7 @@ ClientApp::help()
     std::ostringstream buffer;
     buffer << "Start the InputLeap client and connect to a remote server component.\n"
            << "\n"
-           << "Usage: " << args().m_exename << " [--yscroll <delta>]"
+           << "Usage: " << args().m_exename << " [--yscroll <delta>] [--restricted]"
 #ifdef WINAPI_XWINDOWS
            << " [--use-x11] [--display <display>]"
 #endif
@@ -141,6 +141,8 @@ ClientApp::help()
            << HELP_SYS_INFO
            << "      --yscroll <delta>    defines the vertical scrolling delta, which is\n"
            << "                           120 by default.\n"
+           << "      --restricted         share no clipboard or files with the server,\n"
+           << "                           either way, whatever it asks; requires TLS.\n"
            << HELP_COMMON_INFO_2
            << "\n"
            << "Default options are marked with a *\n"

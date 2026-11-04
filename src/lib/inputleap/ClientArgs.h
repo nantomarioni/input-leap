@@ -27,6 +27,8 @@ public:
 
 public:
     int m_yscroll;
+    // Restricted client: no clipboard or files either way (see ClientExtension).
+    bool m_restricted;
 };
 
 } // namespace inputleap

@@ -121,6 +121,7 @@ QString AppSettings::configFile() const { return value("configFile", defaultConf
 QString AppSettings::serverHostname() const { return value("serverHostname", QString()).toString(); }
 bool AppSettings::discovery() const { return value("autoConfig", true).toBool(); }
 int AppSettings::scrollStep() const { return value("ui/scrollStep", 120).toInt(); }
+bool AppSettings::restrictedClient() const { return value("restrictedClient", false).toBool(); }
 bool AppSettings::startedBefore() const { return value("startedBefore", false).toBool(); }
 bool AppSettings::startCoreOnLaunch() const { return value("autoStart", false).toBool(); }
 bool AppSettings::openHidden() const { return value("autoHide", false).toBool(); }
@@ -229,6 +230,15 @@ void AppSettings::setConfigFile(const QString& path) { setValue("configFile", pa
 void AppSettings::setServerHostname(const QString& host) { setValue("serverHostname", host.trimmed()); }
 void AppSettings::setDiscovery(bool on) { setValue("autoConfig", on); }
 void AppSettings::setScrollStep(int step) { setValue("ui/scrollStep", qBound(1, step, 10000)); }
+
+void AppSettings::setRestrictedClient(bool on)
+{
+    // the core refuses --restricted without TLS
+    if (on) {
+        setCryptoEnabled(true);
+    }
+    setValue("restrictedClient", on);
+}
 void AppSettings::setStartedBefore(bool on) { setValue("startedBefore", on); }
 void AppSettings::setStartCoreOnLaunch(bool on) { setValue("autoStart", on); }
 void AppSettings::setOpenHidden(bool on) { setValue("autoHide", on); }

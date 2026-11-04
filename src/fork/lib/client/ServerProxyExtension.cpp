@@ -31,12 +31,64 @@ ServerProxy* ServerProxyExtension::host() const {
 }
 
 bool ServerProxyExtension::fork_parseMessage(const std::uint8_t* code) {
+    if (fork_discardInbound(code)) {
+        return true;
+    }
     if (memcmp(code, kMsgCDimScreen, 4) == 0) {
         fork_dimScreen();
         return true;
     }
     if (memcmp(code, kMsgCLockState, 4) == 0) {
         fork_recvLockState();
+        return true;
+    }
+    return false;
+}
+
+bool ServerProxyExtension::fork_blocksOutbound(const char* what) const {
+    if (!host()->m_client->fork_isRestricted()) {
+        return false;
+    }
+    LOG_DEBUG("restricted: not sending %s to the server", what);
+    return true;
+}
+
+bool ServerProxyExtension::fork_discardInbound(const std::uint8_t* code) {
+    ServerProxy* sp = host();
+    if (!sp->m_client->fork_isRestricted()) {
+        return false;
+    }
+
+    // a grab would empty the local clipboard, the data would replace it
+    if (memcmp(code, kMsgCClipboard, 4) == 0) {
+        std::uint8_t id = 0;
+        std::uint32_t seq = 0;
+        ProtocolUtil::readf(sp->m_stream, kMsgCClipboard + 4, &id, &seq);
+        LOG_DEBUG("restricted: ignored a clipboard grab from the server");
+        return true;
+    }
+    if (memcmp(code, kMsgDClipboard, 4) == 0) {
+        std::uint8_t id = 0;
+        std::uint32_t seq = 0;
+        std::uint8_t mark = 0;
+        std::string content;
+        ProtocolUtil::readf(sp->m_stream, kMsgDClipboard + 4, &id, &seq, &mark, &content);
+        LOG_DEBUG("restricted: dropped clipboard data from the server");
+        return true;
+    }
+
+    if (memcmp(code, kMsgDFileTransfer, 4) == 0) {
+        std::uint8_t mark = 0;
+        std::string content;
+        ProtocolUtil::readf(sp->m_stream, kMsgDFileTransfer + 4, &mark, &content);
+        LOG_DEBUG("restricted: dropped a file chunk from the server");
+        return true;
+    }
+    if (memcmp(code, kMsgDDragInfo, 4) == 0) {
+        std::uint32_t fileNum = 0;
+        std::string content;
+        ProtocolUtil::readf(sp->m_stream, kMsgDDragInfo + 4, &fileNum, &content);
+        LOG_DEBUG("restricted: dropped drag info from the server");
         return true;
     }
     return false;

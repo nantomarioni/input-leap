@@ -122,6 +122,7 @@ AppController::AppController(QObject* parent) :
         if (m_settings->serverHostname() != m_syncServerHost) {
             dialServerAddress();
         }
+        m_sync->reevaluateAccess();   // restricted mode makes the server read-only here
         // the channel follows its switch; a new name is announced to the
         // peers and re-registered, both deferred so a change a peer asked
         // for is answered first
@@ -848,6 +849,13 @@ bool AppController::buildLaunch(QString& program, QStringList& arguments, QStrin
 }
 
 void AppController::start()
+        if (m_settings->restrictedClient()) {
+            if (!m_settings->cryptoEnabled()) {
+                error = tr("A restricted client needs TLS: turn encryption on, or restricted mode off");
+                return false;
+            }
+            arguments << QStringLiteral("--restricted");
+        }
 {
     if (m_runState == Starting || m_runState == Running || m_runState == Stopping) {
         return;
@@ -1299,7 +1307,8 @@ int AppController::syncTrusted(const QString& sha256, const QString& name, bool 
         return SyncService::None;
     }
     if (m_identity->isTrusted(false, sha256)) {
-        return SyncService::Write;
+        // a restricted client lets nobody change it from elsewhere
+        return m_settings->restrictedClient() ? SyncService::Read : SyncService::Write;
     }
     const bool found = m_discovery->servers().contains(name) || serverAddress() == name;
     return !m_settings->cryptoEnabled() && found ? SyncService::Read : SyncService::None;
@@ -1323,6 +1332,9 @@ QJsonObject AppController::handleSyncRequest(const QString& peer, const QString&
     // a request the server relayed names who asked
     const QString relayedBy = body.value(QStringLiteral("by")).toString();
     const QString by = relayedBy.isEmpty() || relayedBy == peer ? peer : tr("%1 (via %2)").arg(relayedBy, peer);
+    if (role() == Client && m_settings->restrictedClient()) {
+        return answer(false, tr("%1 is a restricted client: its settings can only be changed on it").arg(me));
+    }
     const QString coreWord = role() == Server ? tr("server") : tr("client");
 
     if (kind == QLatin1String("relay")) {
@@ -1691,6 +1703,7 @@ void AppController::publishSync()
     settings.insert(QStringLiteral("requireClientCertificate"), m_settings->requireClientCertificate());
     settings.insert(QStringLiteral("version"), m_version);
     settings.insert(QStringLiteral("platform"), Platform::name());
+    settings.insert(QStringLiteral("restrictedClient"), role() == Client && m_settings->restrictedClient());
     settings.insert(QStringLiteral("addresses"), QJsonArray::fromStringList(m_addresses));
     settings.insert(QStringLiteral("fingerprint"), m_identity->sha256());
     m_sync->setDocument(QStringLiteral("settings"), settings);

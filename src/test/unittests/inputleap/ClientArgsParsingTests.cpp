@@ -96,4 +96,37 @@ TEST(ClientArgsParsingTests, parseClientArgs_unrecognizedArg_returnFalse)
     EXPECT_FALSE(result);
 }
 
+TEST(ClientArgsParsingTests, parseClientArgs_restrictedArg_setRestrictedAndNoDragDrop)
+{
+    NiceMock<MockArgParser> argParser;
+    ON_CALL(argParser, parseGenericArgs(_, _, _)).WillByDefault(Invoke(client_stubParseGenericArgs));
+    ON_CALL(argParser, checkUnexpectedArgs()).WillByDefault(Invoke(client_stubCheckUnexpectedArgs));
+    ClientArgs clientArgs;
+    clientArgs.m_enableDragDrop = true;
+    const int argc = 3;
+    const char* kRestrictedCmd[argc] = { "stub", "--restricted", "mock_address" };
+
+    bool result = argParser.parseClientArgs(clientArgs, argc, kRestrictedCmd);
+
+    EXPECT_TRUE(result);
+    EXPECT_TRUE(clientArgs.m_restricted);
+    EXPECT_FALSE(clientArgs.m_enableDragDrop);
+    EXPECT_EQ("mock_address", clientArgs.network_address);
+}
+
+TEST(ClientArgsParsingTests, parseClientArgs_restrictedWithoutCrypto_returnFalse)
+{
+    NiceMock<MockArgParser> argParser;
+    ON_CALL(argParser, parseGenericArgs(_, _, _)).WillByDefault(Invoke(client_stubParseGenericArgs));
+    ON_CALL(argParser, checkUnexpectedArgs()).WillByDefault(Invoke(client_stubCheckUnexpectedArgs));
+    ClientArgs clientArgs;
+    clientArgs.m_enableCrypto = false;
+    const int argc = 3;
+    const char* kRestrictedCmd[argc] = { "stub", "--restricted", "mock_address" };
+
+    bool result = argParser.parseClientArgs(clientArgs, argc, kRestrictedCmd);
+
+    EXPECT_FALSE(result);
+}
+
 } // namespace inputleap

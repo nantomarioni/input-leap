@@ -88,6 +88,8 @@ Client::Client(IEventQueue* events, const std::string& name, const NetworkAddres
         m_events->add_handler(EventType::FILE_RECEIVE_COMPLETED, this,
                               [this](const auto& e){ handle_file_receive_completed(e); });
     }
+
+    fork_applyRestrictions();
 }
 
 Client::~Client()
@@ -351,8 +353,6 @@ Client::setOptions(const OptionsList& options)
                 LOG_NOTE("clipboard sharing is disabled");
             }
             m_enableClipboard = *index;
-
-            break;
         } else if (id == kOptionClipboardSharingSize) {
             index++;
             if (index != options.end()) {
@@ -366,6 +366,8 @@ Client::setOptions(const OptionsList& options)
         LOG_NOTE("clipboard sharing is disabled because the server "
                        "set the maximum clipboard size to 0");
     }
+
+    fork_applyRestrictions();
 
     m_screen->setOptions(options);
 }

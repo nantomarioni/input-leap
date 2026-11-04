@@ -45,8 +45,9 @@ ScrollView {
                 SectionTitle { text: qsTr("This computer's identity"); Layout.bottomMargin: 6 }
                 SettingRow {
                     label: qsTr("Encrypt connections (TLS)")
+                    hint: App.role === App.Client && App.settings.restrictedClient ? qsTr("A restricted client always uses TLS.") : ""
                     divider: false
-                    Switch { checked: App.settings.cryptoEnabled; onToggled: App.settings.cryptoEnabled = checked }
+                    Switch { checked: App.settings.cryptoEnabled; enabled: !(App.role === App.Client && App.settings.restrictedClient); onToggled: App.settings.cryptoEnabled = checked }
                 }
                 RowLayout {
                     Layout.fillWidth: true

@@ -357,6 +357,9 @@ ServerProxy::onInfoChanged()
 bool
 ServerProxy::onGrabClipboard(ClipboardID id)
 {
+    if (fork_blocksOutbound("a clipboard grab")) {
+        return false;
+    }
     LOG_DEBUG1("sending clipboard %d changed", id);
     ProtocolUtil::writef(m_stream, kMsgCClipboard, id, m_seqNum);
     return true;
@@ -365,6 +368,9 @@ ServerProxy::onGrabClipboard(ClipboardID id)
 void
 ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard* clipboard)
 {
+    if (fork_blocksOutbound("the clipboard")) {
+        return;
+    }
     std::string data = IClipboard::marshall(clipboard);
     LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_seqNum);
 
@@ -919,11 +925,17 @@ void ServerProxy::handle_clipboard_sending_event(const Event& event)
 
 void ServerProxy::file_chunk_sending(const FileChunk& chunk)
 {
+    if (fork_blocksOutbound("a file chunk")) {
+        return;
+    }
     ProtocolUtil::writef(m_stream, kMsgDFileTransfer, chunk.mark_, &chunk.data_);
 }
 
 void ServerProxy::sendDragInfo(std::uint32_t fileCount, const char* info, size_t size)
 {
+    if (fork_blocksOutbound("drag info")) {
+        return;
+    }
     std::string data(info, size);
     ProtocolUtil::writef(m_stream, kMsgDDragInfo, fileCount, &data);
 }

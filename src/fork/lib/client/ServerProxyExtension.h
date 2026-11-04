@@ -31,8 +31,18 @@ public:
     virtual void fork_dimScreen();
     virtual void fork_recvLockState();
 
+    // Restricted client: true (and logged) when \p what must not be sent.
+    // Called right before each outbound clipboard or file write.
+    bool fork_blocksOutbound(const char* what) const;
+
 protected:
     ServerProxy* host() const;
+
+private:
+    // Restricted client: reads an incoming clipboard (grab or data), file
+    // chunk or drag info off the stream and drops it, so nothing from the
+    // server lands on this computer either.
+    bool fork_discardInbound(const std::uint8_t* code);
 };
 
 } // namespace inputleap

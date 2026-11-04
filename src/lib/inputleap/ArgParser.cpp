@@ -188,9 +188,12 @@ ArgParser::parseClientArgs(ClientArgs& args, int argc, const char* const* argv)
                 // define scroll
                 args.m_yscroll = atoi(optarg);
             }
+            else if (a.shift("--restricted")) {
+                args.m_restricted = true;
+            }
             else if (a.size() == 1) {
                 args.network_address = a.shift();
-                return true;
+                break;
             } else {
                 throw XArgvParserError("unrecognized option `%s'", a.peek());
             }
@@ -198,6 +201,16 @@ ArgParser::parseClientArgs(ClientArgs& args, int argc, const char* const* argv)
 
         if (args.network_address.empty())
             throw XArgvParserError("a server address or name is required");
+
+        if (args.m_restricted) {
+            // Without TLS the server is not authenticated and everything on
+            // the wire can be read, which defeats the point.
+            if (!args.m_enableCrypto)
+                throw XArgvParserError("--restricted cannot be used with --disable-crypto");
+            if (args.m_enableDragDrop)
+                LOG_NOTE("--restricted: ignoring --enable-drag-drop");
+            args.m_enableDragDrop = false;
+        }
 
     } catch (XArgvParserError e) {
         LOG_PRINT("%s: %s" BYE, a.exename().c_str(), e.message.c_str(), a.exename().c_str());

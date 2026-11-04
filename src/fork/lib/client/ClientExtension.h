@@ -32,6 +32,19 @@ public:
 
     virtual void fork_dimScreen(bool dim);
 
+    // Restricted client (--restricted): no clipboard or files cross between
+    // this computer and the server, either way. The client enforces it on
+    // itself, whatever options the server sends; ServerProxyExtension is the
+    // gate on the wire.
+    bool fork_isRestricted() const;
+
+    // Whether the client currently sends its clipboard to the server.
+    bool fork_sharesClipboard() const;
+
+    // Turns clipboard sharing off again when restricted. Called once the
+    // client is built and after every option set from the server.
+    void fork_applyRestrictions();
+
 protected:
     class Client* host() const;
 

@@ -49,6 +49,7 @@ class AppSettings : public QObject
     Q_PROPERTY(QString serverHostname READ serverHostname WRITE setServerHostname NOTIFY changed)
     Q_PROPERTY(bool discovery READ discovery WRITE setDiscovery NOTIFY changed)
     Q_PROPERTY(int scrollStep READ scrollStep WRITE setScrollStep NOTIFY changed)
+    Q_PROPERTY(bool restrictedClient READ restrictedClient WRITE setRestrictedClient NOTIFY changed)
     Q_PROPERTY(bool startedBefore READ startedBefore WRITE setStartedBefore NOTIFY changed)
     // window & startup
     Q_PROPERTY(bool startCoreOnLaunch READ startCoreOnLaunch WRITE setStartCoreOnLaunch NOTIFY changed)
@@ -93,6 +94,10 @@ public:
     QString serverHostname() const;
     bool discovery() const;
     int scrollStep() const;
+    // A client that shares no clipboard or files with the server, either way
+    // (the core's --restricted); it also needs TLS and takes no settings
+    // from peers.
+    bool restrictedClient() const;
     bool startedBefore() const;
     bool startCoreOnLaunch() const;
     bool openHidden() const;
@@ -136,6 +141,7 @@ public slots:
     void setServerHostname(const QString& host);
     void setDiscovery(bool on);
     void setScrollStep(int step);
+    void setRestrictedClient(bool on);
     void setStartedBefore(bool on);
     void setStartCoreOnLaunch(bool on);
     void setOpenHidden(bool on);

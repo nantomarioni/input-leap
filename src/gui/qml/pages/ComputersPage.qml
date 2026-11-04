@@ -201,6 +201,12 @@ ScrollView {
                             NumberBox { from: 1; to: 10000; value: App.settings.scrollStep; onValueModified: App.settings.scrollStep = value }
                         }
                         SettingRow {
+                            visible: App.role === App.Client
+                            label: qsTr("Restricted client")
+                            hint: qsTr("No clipboard or files cross between this computer and the server, either way, whatever it asks; needs TLS, and the server can no longer change these settings. What you type here still goes through the server.")
+                            Switch { checked: App.settings.restrictedClient; onToggled: App.settings.restrictedClient = checked }
+                        }
+                        SettingRow {
                             label: qsTr("Overlay hints")
                             hint: qsTr("Dimmed, cursor locked elsewhere.")
                             Switch { checked: App.settings.overlayHints; onToggled: App.settings.overlayHints = checked }
@@ -245,6 +251,12 @@ ScrollView {
                         InfoRow { label: qsTr("Version"); value: (page.peer.version || "") + " · " + (remote.s.platform || ""); mono: true; labelWidth: 130 }
                         InfoRow { label: qsTr("Addresses"); value: (remote.s.addresses || []).join(", "); mono: true; labelWidth: 130 }
                         InfoRow {
+                            visible: remote.s.restrictedClient === true
+                            label: qsTr("Restricted")
+                            labelWidth: 130
+                            value: qsTr("no clipboard or files, either way")
+                        }
+                        InfoRow {
                             label: qsTr("TLS")
                             labelWidth: 130
                             mono: true
@@ -256,7 +268,9 @@ ScrollView {
                             Layout.fillWidth: true
                             Layout.topMargin: 8
                             visible: !remote.writable
-                            text: page.peer.relayed
+                            text: remote.s.restrictedClient === true
+                                  ? qsTr("Read-only here: %1 is a restricted client, so these can only be changed on it.").arg(remote.target)
+                                  : page.peer.relayed
                                   ? qsTr("Read-only here: changes to %1 go through the server %2, which needs to trust this computer's certificate, and %1 needs to trust the server's.").arg(remote.target).arg(App.sync.serverName)
                                   : qsTr("Read-only here: %1 does not trust this computer's certificate, so these can only be changed on it.").arg(remote.target)
                             color: Theme.muted

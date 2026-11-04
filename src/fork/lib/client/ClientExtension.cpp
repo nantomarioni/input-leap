@@ -74,6 +74,25 @@ void ClientExtension::fork_dimScreen(bool dim) {
     m_isDimmed = dim;
 }
 
+bool ClientExtension::fork_isRestricted() const {
+    return host()->m_args.m_restricted;
+}
+
+bool ClientExtension::fork_sharesClipboard() const {
+    return host()->m_enableClipboard;
+}
+
+void ClientExtension::fork_applyRestrictions() {
+    if (!fork_isRestricted()) return;
+
+    Client* c = host();
+    if (c->m_enableClipboard) {
+        LOG_NOTE("restricted: clipboard sharing is off, no clipboard or files "
+                 "cross between this computer and the server");
+    }
+    c->m_enableClipboard = false;
+}
+
 void ClientExtension::startUndimPoller() {
     if (m_pollerTimer != nullptr) return;
 
