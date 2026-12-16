@@ -21,6 +21,7 @@ public:
 
     virtual void fork_dimScreen(bool dim) override;
     virtual void fork_setOptions(const OptionsList& options);
+    void fork_declareUserActivity() override;
 
 protected:
     class MSWindowsScreen* host() const;

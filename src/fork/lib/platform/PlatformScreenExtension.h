@@ -31,6 +31,11 @@ public:
     // negative value when the platform doesn't support the query. Used by
     // the client to detect local activity while dimmed (undim-on-touch).
     virtual double fork_getLocalIdleSeconds() const;
+
+    // Keep awake: tells the system the user is present, which restarts its
+    // idle countdown. No input is injected and no window gets the focus. Does
+    // nothing where the platform has no support.
+    virtual void fork_declareUserActivity();
 };
 
 } // namespace inputleap

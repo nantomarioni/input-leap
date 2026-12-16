@@ -26,4 +26,8 @@ double PlatformScreenLoggingWrapperExtension::fork_getLocalIdleSeconds() const {
     return wrapper->screen_->fork_getLocalIdleSeconds();
 }
 
+void PlatformScreenLoggingWrapperExtension::fork_declareUserActivity() {
+    host()->screen_->fork_declareUserActivity();
+}
+
 } // namespace inputleap

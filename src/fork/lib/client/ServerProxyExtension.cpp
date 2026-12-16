@@ -42,6 +42,10 @@ bool ServerProxyExtension::fork_parseMessage(const std::uint8_t* code) {
         fork_recvLockState();
         return true;
     }
+    if (memcmp(code, kMsgCUserActive, 4) == 0) {
+        host()->m_client->fork_userActive();
+        return true;
+    }
     return false;
 }
 

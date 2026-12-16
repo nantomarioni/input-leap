@@ -17,6 +17,7 @@
 #pragma once
 
 #include "DisplayGeometry.h"
+#include "inputleap/KeepAwake.h"
 #include <chrono>
 #include <cstdint>
 #include <deque>
@@ -54,6 +55,11 @@ public:
     // unconditionally).
     virtual void fork_lockStateChanged(bool locked);
 
+    // Keep awake: there was input on the server or, reported by it, on a
+    // client. With the option on, tells every computer, at most once per
+    // keep_awake::kNoticeInterval.
+    void fork_userActive(keep_awake::Clock::time_point now = keep_awake::Clock::now());
+
     // ---- a computer's own monitors (`section: displays`) ----------------
     // Where its monitors don't fill its desktop's box, the cursor stays on
     // them: it enters at the monitor facing the way it comes, leaves by any
@@ -76,6 +82,7 @@ private:
     std::map<std::string, std::deque<std::chrono::steady_clock::time_point>> m_adoptions;
     // screens whose monitors don't match their size, said once
     mutable std::set<std::string> m_displaysMismatch;
+    keep_awake::NoticeThrottle m_activityThrottle;
 };
 
 } // namespace inputleap

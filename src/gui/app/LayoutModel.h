@@ -179,6 +179,7 @@ class LayoutModel : public QAbstractListModel
     Q_PROPERTY(int clipboardSharingSizeMb READ clipboardSharingSizeMb WRITE setClipboardSharingSizeMb NOTIFY optionsChanged)
     Q_PROPERTY(bool dimmingEnabled READ dimmingEnabled WRITE setDimmingEnabled NOTIFY optionsChanged)
     Q_PROPERTY(int dimmingPercentage READ dimmingPercentage WRITE setDimmingPercentage NOTIFY optionsChanged)
+    Q_PROPERTY(bool keepAwake READ keepAwake WRITE setKeepAwake NOTIFY optionsChanged)
 
 public:
     enum Roles {
@@ -316,6 +317,7 @@ public:
     int clipboardSharingSizeMb() const { return int(m_clipboardSharingSize / (1000 * 1000)); }
     bool dimmingEnabled() const { return m_dimmingEnabled; }
     int dimmingPercentage() const { return m_dimmingPercentage; }
+    bool keepAwake() const { return m_keepAwake; }
 
     void setHasHeartbeat(bool on);
     void setHeartbeat(int ms);
@@ -333,6 +335,7 @@ public:
     void setClipboardSharingSizeMb(int mb);
     void setDimmingEnabled(bool on);
     void setDimmingPercentage(int percent);
+    void setKeepAwake(bool on);
 
     // ---- hotkeys -----------------------------------------------------------
     const std::vector<Hotkey>& hotkeys() const { return m_hotkeys; }
@@ -419,6 +422,7 @@ private:
     qulonglong m_clipboardSharingSize = 100ull * 1000 * 1000;
     bool m_dimmingEnabled = false;
     int m_dimmingPercentage = 30;
+    bool m_keepAwake = false;
 
     std::vector<Hotkey> m_hotkeys;
     QVariantList m_mirrorHotkeys;   // a mirror shows the server's hotkeys as text

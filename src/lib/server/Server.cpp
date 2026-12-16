@@ -1235,6 +1235,7 @@ void Server::handle_clipboard_changed(const Event& event, BaseClientProxy* clien
 
 void Server::handle_key_down_event(const Event& event)
 {
+    fork_userActive();
     const auto& info = event.get_data_as<IPlatformScreen::KeyInfo>();
     onKeyDown(info.m_key, info.m_mask, info.m_button, info.screens_or_nullptr());
 }
@@ -1253,6 +1254,7 @@ void Server::handle_key_repeat_event(const Event& event)
 
 void Server::handle_button_down_event(const Event& event)
 {
+    fork_userActive();
     const auto& info = event.get_data_as<IPlatformScreen::ButtonInfo>();
     onMouseDown(info.m_button);
 }
@@ -1265,18 +1267,21 @@ void Server::handle_button_up_event(const Event& event)
 
 void Server::handle_motion_primary_event(const Event& event)
 {
+    fork_userActive();
     const auto& info = event.get_data_as<IPlatformScreen::MotionInfo>();
     onMouseMovePrimary(info.m_x, info.m_y);
 }
 
 void Server::handle_motion_secondary_event(const Event& event)
 {
+    fork_userActive();
     const auto& info = event.get_data_as<IPlatformScreen::MotionInfo>();
     onMouseMoveSecondary(info.m_x, info.m_y);
 }
 
 void Server::handle_wheel_event(const Event& event)
 {
+    fork_userActive();
     const auto& info = event.get_data_as<IPlatformScreen::WheelInfo>();
     onMouseWheel(info.m_xDelta, info.m_yDelta);
 }

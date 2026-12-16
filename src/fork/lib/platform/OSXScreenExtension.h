@@ -5,6 +5,7 @@
 #pragma once
 
 #include <ApplicationServices/ApplicationServices.h>
+#include <IOKit/pwr_mgt/IOPMLib.h>
 #include <vector>
 #include <string>
 #include <cstdint>
@@ -23,6 +24,7 @@ public:
     virtual void fork_dimScreen(bool dim) override;
     virtual void fork_setOptions(const OptionsList& options);
     double fork_getLocalIdleSeconds() const override;
+    void fork_declareUserActivity() override;
 
 protected:
     class OSXScreen* host() const;
@@ -42,6 +44,8 @@ private:
     // dimming configuration options
     bool m_dimmingEnabled;
     int m_dimmingPercentage;
+
+    IOPMAssertionID m_activityAssertion = kIOPMNullAssertionID;
 };
 
 // Called first on the client's event-loop thread, the one that posts every

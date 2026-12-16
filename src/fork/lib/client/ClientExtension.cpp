@@ -45,8 +45,9 @@ ClientExtension::ClientExtension() :
 
 ClientExtension::~ClientExtension() {
     // Client subobject is already destroyed here — must not call host().
-    // stopUndimPoller() only uses the stored events pointer.
+    // both only use their stored events pointer.
     stopUndimPoller();
+    stopActivityPoller();
 }
 
 Client* ClientExtension::host() const {
@@ -91,6 +92,55 @@ void ClientExtension::fork_applyRestrictions() {
                  "cross between this computer and the server");
     }
     c->m_enableClipboard = false;
+}
+
+void ClientExtension::fork_setOptions(const OptionsList& options) {
+    // every set is complete: an option that is missing is off
+    bool on = false;
+    for (std::size_t i = 0; i + 1 < options.size(); i += 2) {
+        if (options[i] == kOptionKeepAwake) {
+            on = options[i + 1] != 0;
+        }
+    }
+    if (!on) {
+        stopActivityPoller();
+        return;
+    }
+
+    Client* c = host();
+    if (c->m_stream != nullptr) {
+        ProtocolUtil::writef(c->m_stream, kMsgDUserActive, 0);
+    }
+    if (m_activityTimer == nullptr && c->m_screen->fork_getLocalIdleSeconds() >= 0.0) {
+        m_activityEvents = c->m_events;
+        m_activityTimer = m_activityEvents->newTimer(
+            std::chrono::duration<double>(keep_awake::kPollInterval).count(), nullptr);
+        m_activityEvents->add_handler(EventType::TIMER, m_activityTimer,
+                                      [this](const auto&){ fork_reportLocalInput(); });
+    }
+}
+
+void ClientExtension::stopActivityPoller() {
+    if (m_activityTimer == nullptr) return;
+    m_activityEvents->remove_handler(EventType::TIMER, m_activityTimer);
+    m_activityEvents->deleteTimer(m_activityTimer);
+    m_activityTimer = nullptr;
+    m_activityEvents = nullptr;
+}
+
+void ClientExtension::fork_userActive(keep_awake::Clock::time_point now) {
+    LOG_DEBUG1("keep awake: the user is at one of the computers");
+    m_inputReport.noticed(now);
+    host()->m_screen->fork_declareUserActivity();
+}
+
+void ClientExtension::fork_reportLocalInput(keep_awake::Clock::time_point now) {
+    Client* c = host();
+    if (c->m_stream == nullptr || !c->m_ready) return;
+
+    if (m_inputReport.due(now, c->m_screen->fork_getLocalIdleSeconds())) {
+        ProtocolUtil::writef(c->m_stream, kMsgDUserActive, 1);
+    }
 }
 
 void ClientExtension::startUndimPoller() {

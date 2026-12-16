@@ -35,4 +35,16 @@ extern const char*        kMsgDUndimRequest;
 // "cursor locked elsewhere" overlay.
 extern const char*        kMsgCLockState;
 
+// user active:  secondary -> primary
+// keep awake. $1 = 1: there was input on the secondary itself. $1 = 0: sent
+// once after the options turn keep awake on, to say the secondary understands
+// kMsgCUserActive. A server without the option never turns it on, so it never
+// gets this message.
+extern const char*        kMsgDUserActive;
+
+// user active:  primary -> secondary
+// keep awake: the user is at one of the computers, so the secondary reports
+// activity to its system. Only sent to a secondary that sent kMsgDUserActive.
+extern const char*        kMsgCUserActive;
+
 } // namespace inputleap

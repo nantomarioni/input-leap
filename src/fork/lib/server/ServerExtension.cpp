@@ -109,6 +109,27 @@ void ServerExtension::fork_lockStateChanged(bool locked) {
     }
 }
 
+void ServerExtension::fork_userActive(keep_awake::Clock::time_point now) {
+    // runs on every input event: the throttle goes first
+    if (!m_activityThrottle.pass(now)) {
+        return;
+    }
+    Server* srv = host();
+    const Config::ScreenOptions* options = srv->m_config->getOptions("");
+    if (options == nullptr) {
+        return;
+    }
+    const auto option = options->find(kOptionKeepAwake);
+    if (option == options->end() || option->second == 0) {
+        return;
+    }
+    for (const auto& clientPair : srv->m_clients) {
+        if (clientPair.second != nullptr) {
+            clientPair.second->fork_userActive();
+        }
+    }
+}
+
 std::vector<DisplayRect> ServerExtension::fork_displaysOf(BaseClientProxy* client, DisplayRect& box) const {
     Server* srv = host();
     if (client == nullptr || srv->m_config == nullptr) {

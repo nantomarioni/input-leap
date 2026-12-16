@@ -251,6 +251,7 @@ TEST(LayoutModel, writesTheConfTheCoreReads)
     layout.setHeartbeat(4000);
     layout.setDimmingEnabled(true);
     layout.setDimmingPercentage(25);
+    layout.setKeepAwake(true);
 
     const QString conf = layout.configText();
     EXPECT_TRUE(conf.contains(QStringLiteral("section: screens\n\tdesk-win:\n")));
@@ -262,7 +263,7 @@ TEST(LayoutModel, writesTheConfTheCoreReads)
     EXPECT_TRUE(conf.contains(QStringLiteral("\tmac-studio:\n\t\tleft = desk-win\n")));
     EXPECT_TRUE(conf.contains(QStringLiteral("section: options\n\theartbeat = 4000\n")));
     EXPECT_TRUE(conf.contains(QStringLiteral("\tclipboardSharingSize = 100000000\n")));
-    EXPECT_TRUE(conf.contains(QStringLiteral("\tscreenDimmingEnabled = true\n\tscreenDimmingPercentage = 25\n")));
+    EXPECT_TRUE(conf.contains(QStringLiteral("\tscreenDimmingEnabled = true\n\tscreenDimmingPercentage = 25\n\tkeepAwake = true\n")));
 }
 
 TEST(LayoutModel, roundTripsThroughTheSettings)
@@ -282,6 +283,7 @@ TEST(LayoutModel, roundTripsThroughTheSettings)
         layout.setHasSwitchDelay(true);
         layout.setSwitchCorner(ScreenConfig::TopRight, true);
         layout.setClipboardSharingSizeMb(42);
+        layout.setKeepAwake(true);
     }
     store.settings.sync();
     EXPECT_EQ(store.settings.value(QStringLiteral("internalConfig/switchDelay")).toInt(), 300);
@@ -302,6 +304,7 @@ TEST(LayoutModel, roundTripsThroughTheSettings)
     EXPECT_EQ(again.switchDelay(), 300);
     EXPECT_TRUE(again.switchCorner(ScreenConfig::TopRight));
     EXPECT_EQ(again.clipboardSharingSizeMb(), 42);
+    EXPECT_TRUE(again.keepAwake());
 }
 
 TEST(LayoutModel, mirrorsItselfThroughJson)
@@ -319,6 +322,7 @@ TEST(LayoutModel, mirrorsItselfThroughJson)
     layout.setSwitchDelay(300);
     layout.setHasSwitchDelay(true);
     layout.setDimmingPercentage(40);
+    layout.setKeepAwake(true);
     layout.setSwitchCorner(ScreenConfig::BottomLeft, true);
 
     const QJsonObject json = layout.toJson();
@@ -336,6 +340,7 @@ TEST(LayoutModel, mirrorsItselfThroughJson)
     EXPECT_EQ(mirror.switchDelay(), 300);
     EXPECT_TRUE(mirror.hasSwitchDelay());
     EXPECT_EQ(mirror.dimmingPercentage(), 40);
+    EXPECT_TRUE(mirror.keepAwake());
     EXPECT_TRUE(mirror.switchCorner(ScreenConfig::BottomLeft));
     EXPECT_EQ(mirror.configText(), layout.configText());
     EXPECT_EQ(mirror.positionText(1), QStringLiteral("right of desk-win"));
@@ -374,6 +379,7 @@ TEST(LayoutModel, readsAConfigurationFileOfTheCoresFormat)
         "\tswitchDelay = 300\n"
         "\tscreenDimmingEnabled = true\n"
         "\tscreenDimmingPercentage = 50\n"
+        "\tkeepAwake = true\n"
         "\tkeystroke(super+alt+l) = lockCursorToScreen(toggle)\n"
         "end\n");
     LayoutModel layout(nullptr);
@@ -399,6 +405,7 @@ TEST(LayoutModel, readsAConfigurationFileOfTheCoresFormat)
     EXPECT_EQ(layout.switchDelay(), 300);
     EXPECT_TRUE(layout.dimmingEnabled());
     EXPECT_EQ(layout.dimmingPercentage(), 50);
+    EXPECT_TRUE(layout.keepAwake());
     ASSERT_EQ(layout.hotkeyList().size(), 1);
     EXPECT_EQ(layout.hotkeyList().first().toMap().value(QStringLiteral("key")).toString(), QStringLiteral("keystroke(super+alt+l)"));
     // the geometry gives the ranges back

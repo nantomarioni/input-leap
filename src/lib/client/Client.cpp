@@ -368,6 +368,7 @@ Client::setOptions(const OptionsList& options)
     }
 
     fork_applyRestrictions();
+    fork_setOptions(options);
 
     m_screen->setOptions(options);
 }

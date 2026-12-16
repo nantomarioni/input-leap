@@ -33,6 +33,8 @@ public:
     // unsupported by the platform); forwarded to the platform screen.
     virtual double fork_getLocalIdleSeconds() const;
 
+    virtual void fork_declareUserActivity();
+
 protected:
 
     class Screen* host() const;

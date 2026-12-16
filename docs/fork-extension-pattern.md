@@ -65,4 +65,8 @@ this repo (study it before adding more):
   a stock upstream client receiving one will error out. Acceptable for this
   fleet (all machines run the fork) — but any new fork message inherits the
   same constraint, and mixed-fleet support would require a handshake guard in
-  `BaseClientProxyExtension::fork_dimScreen` and friends.
+  `BaseClientProxyExtension::fork_dimScreen` and friends. Keep awake is the
+  exception, and the shape to copy: the client offers support
+  (`kMsgDUserActive`) only after the server's options turn it on, and the
+  server sends `kMsgCUserActive` only to clients that did
+  (`src/fork/lib/inputleap/KeepAwake.h`).

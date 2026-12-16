@@ -36,14 +36,21 @@ public:
     // marker lines the GUI overlay router listens for.
     virtual void fork_sendLockState(bool locked);
 
+    // Keep awake: the user is at one of the computers. The primary reports
+    // it to its own system; a client is told to, if it said it can.
+    void fork_userActive();
+
 protected:
     class BaseClientProxy* host() const;
 
 private:
+    bool fork_recvUserActive();
+
     // Edge detection so per-switch rebroadcasts (fork_dimScreenAll runs on
     // every screen switch) don't spam the wire / the logs. -1 = unknown.
     int m_lastDimSent = -1;
     int m_lastLockSent = -1;
+    bool m_keepsAwake = false;   // the client sent kMsgDUserActive
 };
 
 } // namespace inputleap

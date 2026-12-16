@@ -21,15 +21,13 @@
 #include "inputleap/FileChunk.h"
 #include "inputleap/option_types.h"
 #include "inputleap/protocol_types.h"
-#include "io/IStream.h"
 #include "net/ISocketFactory.h"
 #include "test/mock/inputleap/MockEventQueue.h"
 #include "test/mock/inputleap/MockScreen.h"
+#include "test/mock/io/FakeStream.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <cstring>
 #include <memory>
 
 namespace inputleap {
@@ -44,30 +42,6 @@ public:
                                         ConnectionSecurityLevel) const override { return nullptr; }
     std::unique_ptr<IListenSocket> create_listen(IArchNetwork::EAddressFamily,
                                                  ConnectionSecurityLevel) const override { return nullptr; }
-};
-
-// Records what would go on the wire, and serves canned bytes to read.
-class FakeStream : public IStream, public EventTarget {
-public:
-    void close() override {}
-    std::uint32_t read(void* buffer, std::uint32_t n) override {
-        const std::uint32_t count = std::min<std::uint32_t>(n, static_cast<std::uint32_t>(input.size()));
-        std::memcpy(buffer, input.data(), count);
-        input.erase(0, count);
-        return count;
-    }
-    void write(const void* buffer, std::uint32_t n) override {
-        written.append(static_cast<const char*>(buffer), n);
-    }
-    void flush() override {}
-    void shutdownInput() override {}
-    void shutdownOutput() override {}
-    const EventTarget* get_event_target() const override { return this; }
-    bool isReady() const override { return !input.empty(); }
-    std::uint32_t getSize() const override { return static_cast<std::uint32_t>(input.size()); }
-
-    std::string input;
-    std::string written;
 };
 
 std::string be32(std::uint32_t v)

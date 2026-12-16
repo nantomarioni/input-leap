@@ -44,5 +44,6 @@ namespace inputleap {
 
 static const OptionID    kOptionScreenDimmingEnabled        = OPTION_CODE("DMEN");
 static const OptionID    kOptionScreenDimmingPercentage    = OPTION_CODE("DMPC");
+static const OptionID    kOptionKeepAwake                  = OPTION_CODE("KAWK");
 
 } // namespace inputleap

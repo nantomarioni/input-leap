@@ -40,6 +40,10 @@ bool ConfigExtension::fork_readSectionOptions(ConfigReadContext& s, std::string 
         cfg->addOption("", kOptionScreenDimmingPercentage, s.parseInt(value));
         return true;
     }
+    else if (name == "keepAwake") {
+        cfg->addOption("", kOptionKeepAwake, s.parseBoolean(value));
+        return true;
+    }
     return false;
 }
 
@@ -49,6 +53,9 @@ const char* ConfigExtension::fork_getOptionName(OptionID id) {
     }
     if (id == kOptionClipboardSharingSize) {
         return "clipboardSharingSize";
+    }
+    if (id == kOptionKeepAwake) {
+        return "keepAwake";
     }
     return nullptr;
 }
@@ -115,7 +122,7 @@ const std::vector<DisplayRect>* ConfigExtension::fork_displays(const std::string
 }
 
 std::string ConfigExtension::fork_getOptionValue(OptionID id, OptionValue value) {
-    if (id == kOptionScreenDimmingEnabled) {
+    if (id == kOptionScreenDimmingEnabled || id == kOptionKeepAwake) {
         return (value != 0) ? "true" : "false";
     }
     if (id == kOptionScreenDimmingPercentage) {

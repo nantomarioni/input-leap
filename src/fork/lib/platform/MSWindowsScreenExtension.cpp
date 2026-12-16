@@ -20,6 +20,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 
+#include "base/Log.h"
 #include "base/LogExtension.h"
 
 namespace inputleap {
@@ -72,6 +73,14 @@ void MSWindowsScreenExtension::fork_dimScreen(bool dim) {
             }
         }
         ReleaseDC(nullptr, hdc);
+    }
+}
+
+void MSWindowsScreenExtension::fork_declareUserActivity() {
+    // Without ES_CONTINUOUS this restarts the two idle timers once and leaves
+    // the lasting state (ArchMiscWindows::addBusyState) alone.
+    if (::SetThreadExecutionState(ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED) == 0) {
+        LOG_WARN("keep awake: Windows refused the activity report");
     }
 }
 

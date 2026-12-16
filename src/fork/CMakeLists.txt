@@ -52,6 +52,7 @@ set(FORK_SERVER_SOURCES
     lib/client/ClientExtension.h
     lib/client/ServerProxyExtension.cpp
     lib/client/ServerProxyExtension.h
+    lib/inputleap/KeepAwake.h
     lib/inputleap/option_types_extension.h
     lib/inputleap/protocol_types_extension.cpp
     lib/inputleap/protocol_types_extension.h

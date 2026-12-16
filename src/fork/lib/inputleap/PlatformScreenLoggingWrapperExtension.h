@@ -20,6 +20,7 @@ public:
     // platform-specific implementation should override this
     void fork_dimScreen(bool dim) override;
     double fork_getLocalIdleSeconds() const override;
+    void fork_declareUserActivity() override;
 
 protected:
     class PlatformScreenLoggingWrapper* host() const;

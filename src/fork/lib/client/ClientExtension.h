@@ -16,6 +16,9 @@
 
 #pragma once
 
+#include "inputleap/KeepAwake.h"
+#include "inputleap/option_types.h"
+
 #include <chrono>
 #include <string>
 
@@ -45,6 +48,15 @@ public:
     // client is built and after every option set from the server.
     void fork_applyRestrictions();
 
+    // Keep awake: turned on and off by the server's options. While on, input
+    // on this computer is reported to the server, which tells the others.
+    void fork_setOptions(const OptionsList& options);
+
+    // Keep awake: the server says the user is at one of the computers.
+    void fork_userActive(keep_awake::Clock::time_point now = keep_awake::Clock::now());
+
+    void fork_reportLocalInput(keep_awake::Clock::time_point now = keep_awake::Clock::now());
+
 protected:
     class Client* host() const;
 
@@ -57,6 +69,8 @@ private:
     void pollLocalInput();
     void sendUndimRequest();
 
+    void stopActivityPoller();
+
     bool m_isDimmed;
     int m_unansweredRequests = 0;
 
@@ -64,6 +78,10 @@ private:
     EventQueueTimer* m_pollerTimer;
     std::chrono::steady_clock::time_point m_dimmedAt;
     std::chrono::steady_clock::time_point m_lastUndimRequest;
+
+    IEventQueue* m_activityEvents = nullptr;
+    EventQueueTimer* m_activityTimer = nullptr;
+    keep_awake::LocalInputReport m_inputReport;
 };
 
 } // namespace inputleap

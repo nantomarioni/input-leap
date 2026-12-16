@@ -1270,6 +1270,7 @@ void LayoutModel::setClipboardSharing(bool on) { setOption(m_clipboardSharing, o
 void LayoutModel::setClipboardSharingSizeMb(int mb) { setOption(m_clipboardSharingSize, qulonglong(qMax(1, mb)) * 1000 * 1000); }
 void LayoutModel::setDimmingEnabled(bool on) { setOption(m_dimmingEnabled, on); }
 void LayoutModel::setDimmingPercentage(int percent) { setOption(m_dimmingPercentage, qBound(0, percent, 100)); }
+void LayoutModel::setKeepAwake(bool on) { setOption(m_keepAwake, on); }
 
 // ---- hotkeys -------------------------------------------------------------------
 
@@ -1377,6 +1378,7 @@ void LayoutModel::load()
     m_clipboardSharingSize = s.value(QStringLiteral("clipboardSharingSize"), 100 * 1000 * 1000).toULongLong();
     m_dimmingEnabled = s.value(QStringLiteral("screenDimmingEnabled"), false).toBool();
     m_dimmingPercentage = qBound(0, s.value(QStringLiteral("screenDimmingPercentage"), 30).toInt(), 100);
+    m_keepAwake = s.value(QStringLiteral("keepAwake"), false).toBool();
     m_switchCorners = readArray<bool>(s, QStringLiteral("switchCorner"), ScreenConfig::CornerCount, false);
 
     if (s.value(QStringLiteral("layoutVersion"), 1).toInt() < kLayoutVersion) {
@@ -1556,6 +1558,7 @@ void LayoutModel::save()
     s.setValue(QStringLiteral("clipboardSharingSize"), int(m_clipboardSharingSize));
     s.setValue(QStringLiteral("screenDimmingEnabled"), m_dimmingEnabled);
     s.setValue(QStringLiteral("screenDimmingPercentage"), m_dimmingPercentage);
+    s.setValue(QStringLiteral("keepAwake"), m_keepAwake);
     writeArray<bool>(s, QStringLiteral("switchCorner"), m_switchCorners);
 
     s.beginWriteArray(QStringLiteral("screens"));
@@ -1770,6 +1773,7 @@ QJsonObject LayoutModel::toJson() const
     options.insert(QStringLiteral("clipboardSharingSizeMb"), clipboardSharingSizeMb());
     options.insert(QStringLiteral("dimmingEnabled"), m_dimmingEnabled);
     options.insert(QStringLiteral("dimmingPercentage"), m_dimmingPercentage);
+    options.insert(QStringLiteral("keepAwake"), m_keepAwake);
     json.insert(QStringLiteral("options"), options);
 
     json.insert(QStringLiteral("hotkeys"), QJsonArray::fromVariantList(hotkeyList()));
@@ -1957,6 +1961,7 @@ void LayoutModel::loadJson(const QJsonObject& json)
     m_clipboardSharingSize = qulonglong(qMax(1, options.value(QStringLiteral("clipboardSharingSizeMb")).toInt(100))) * 1000 * 1000;
     m_dimmingEnabled = options.value(QStringLiteral("dimmingEnabled")).toBool(false);
     m_dimmingPercentage = qBound(0, options.value(QStringLiteral("dimmingPercentage")).toInt(30), 100);
+    m_keepAwake = options.value(QStringLiteral("keepAwake")).toBool(false);
 
     m_hotkeys.clear();
     m_mirrorHotkeys.clear();
@@ -2008,6 +2013,7 @@ void LayoutModel::loadConfigText(const QString& text, const QString& serverName)
     m_switchDoubleTap = 250; m_switchCornerSize = 0; m_switchCorners.fill(false); m_ignoreAutoConfigClient = false;
     m_enableDragAndDrop = true; m_clipboardSharing = true; m_clipboardSharingSize = 100ull * 1000 * 1000;
     m_dimmingEnabled = false; m_dimmingPercentage = 30;
+    m_keepAwake = false;
 
     static const QRegularExpression linkPattern(QStringLiteral("^(left|right|up|down)\\s*(?:\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?\\s*=\\s*([^\\s(]+)\\s*(?:\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?\\s*$"));
     static const QStringList modifierNames{QStringLiteral("shift"), QStringLiteral("ctrl"), QStringLiteral("alt"), QStringLiteral("meta"), QStringLiteral("super"), QStringLiteral("none")};
@@ -2103,6 +2109,7 @@ void LayoutModel::loadConfigText(const QString& text, const QString& serverName)
             else if (key == QLatin1String("clipboardSharingSize")) m_clipboardSharingSize = value.toULongLong();
             else if (key == QLatin1String("screenDimmingEnabled")) m_dimmingEnabled = isTrue(value);
             else if (key == QLatin1String("screenDimmingPercentage")) m_dimmingPercentage = qBound(0, value.toInt(), 100);
+            else if (key == QLatin1String("keepAwake")) m_keepAwake = isTrue(value);
         }
     }
 
@@ -2282,6 +2289,7 @@ QString LayoutModel::configText() const
     out << "\tswitchCornerSize = " << m_switchCornerSize << "\n";
     out << "\tscreenDimmingEnabled = " << (m_dimmingEnabled ? "true" : "false") << "\n";
     out << "\tscreenDimmingPercentage = " << m_dimmingPercentage << "\n";
+    out << "\tkeepAwake = " << (m_keepAwake ? "true" : "false") << "\n";
     for (const Hotkey& hotkey : m_hotkeys) {
         out << hotkey;
     }

@@ -85,6 +85,9 @@ bool BaseClientProxyExtension::fork_parseMessage(const std::uint8_t* code) {
     if (memcmp(code, kMsgDUndimRequest, 4) == 0) {
         return fork_recvUndimRequest();
     }
+    if (memcmp(code, kMsgDUserActive, 4) == 0) {
+        return fork_recvUserActive();
+    }
     return false;
 }
 
@@ -118,6 +121,37 @@ void BaseClientProxyExtension::fork_sendLockState(bool locked) {
             LOG_NOTE("fork: cursor lock released");
         }
     }
+}
+
+void BaseClientProxyExtension::fork_userActive() {
+    BaseClientProxy* client = host();
+
+    if (ClientProxy* cp = dynamic_cast<ClientProxy*>(client)) {
+        IStream* stream = cp->get_conn().get_stream();
+        if (m_keepsAwake && stream != nullptr) {
+            ProtocolUtil::writef(stream, kMsgCUserActive);
+        }
+        return;
+    }
+    if (PrimaryClient* pc = dynamic_cast<PrimaryClient*>(client)) {
+        pc->m_screen->fork_declareUserActivity();
+    }
+}
+
+bool BaseClientProxyExtension::fork_recvUserActive() {
+    ClientProxy1_6* client = dynamic_cast<ClientProxy1_6*>(host());
+    if (client == nullptr) return false;
+
+    std::int8_t active = 0;
+    if (!ProtocolUtil::readf(client->get_conn().get_stream(), kMsgDUserActive + 4, &active)) {
+        return false;
+    }
+    m_keepsAwake = true;
+    if (active != 0) {
+        LOG_DEBUG1("keep awake: input on \"%s\"", client->getName().c_str());
+        client->getServer()->fork_userActive();
+    }
+    return true;
 }
 
 bool BaseClientProxyExtension::fork_recvUndimRequest() {    BaseClientProxy* base = host();

@@ -29,4 +29,6 @@ double PlatformScreenExtension::fork_getLocalIdleSeconds() const {
     return -1.0;
 }
 
+void PlatformScreenExtension::fork_declareUserActivity() {}
+
 } // namespace inputleap

@@ -232,6 +232,11 @@ Item {
                         Label { text: page.cfg.dimmingPercentage + " %"; font.family: App.monoFontFamily; color: Theme.text; Layout.preferredWidth: 40 }
                     }
                     SettingRow {
+                        label: qsTr("Keep every computer awake while you use one")
+                        hint: qsTr("Also holds off their automatic lock. When you stop, each sleeps on its own schedule.")
+                        Switch { checked: page.cfg.keepAwake; onToggled: page.cfg.keepAwake = checked }
+                    }
+                    SettingRow {
                         label: qsTr("Clients wake on local input")
                         Label { text: qsTr("always on"); color: Theme.muted }
                     }

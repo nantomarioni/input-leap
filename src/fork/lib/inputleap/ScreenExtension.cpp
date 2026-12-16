@@ -28,4 +28,11 @@ double ScreenExtension::fork_getLocalIdleSeconds() const {
     return screen->m_screen->fork_getLocalIdleSeconds();
 }
 
+void ScreenExtension::fork_declareUserActivity() {
+    Screen* screen = host();
+    if (!screen->m_screen) return;
+
+    screen->m_screen->fork_declareUserActivity();
+}
+
 } // namespace inputleap

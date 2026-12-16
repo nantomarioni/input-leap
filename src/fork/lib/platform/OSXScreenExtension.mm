@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <pthread.h>
 
+#include "base/Log.h"
 #include "base/LogExtension.h"
 
 namespace inputleap {
@@ -153,6 +154,21 @@ double OSXScreenExtension::fork_getLocalIdleSeconds() const {
 	// needs no additional TCC permissions.
 	return CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState,
 	                                              kCGAnyInputEventType);
+}
+
+void OSXScreenExtension::fork_declareUserActivity() {
+	// The call would light displays that are off. Keeping awake is not
+	// waking up: someone may have put them to sleep on purpose.
+	if (CGDisplayIsAsleep(CGMainDisplayID())) return;
+
+	// Lasts as long as the display-sleep setting, then ends by itself. It does
+	// not count as HID input, so fork_getLocalIdleSeconds never sees it and
+	// two idle computers cannot keep each other awake.
+	const IOReturn result = IOPMAssertionDeclareUserActivity(
+		CFSTR("Input Leap - in use on another computer"), kIOPMUserActiveLocal, &m_activityAssertion);
+	if (result != kIOReturnSuccess) {
+		LOG_WARN("keep awake: macOS refused the activity report (0x%x)", result);
+	}
 }
 
 void OSXScreenExtension::fork_setOptions(const OptionsList& options) {    for (std::uint32_t i = 0, n = static_cast<std::uint32_t>(options.size()); i < n; i += 2) {
