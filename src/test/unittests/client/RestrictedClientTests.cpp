@@ -21,6 +21,8 @@
 #include "inputleap/FileChunk.h"
 #include "inputleap/option_types.h"
 #include "inputleap/protocol_types.h"
+#include "net/IDataSocket.h"
+#include "net/IListenSocket.h"
 #include "net/ISocketFactory.h"
 #include "test/mock/inputleap/MockEventQueue.h"
 #include "test/mock/inputleap/MockScreen.h"

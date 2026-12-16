@@ -21,6 +21,8 @@
 #include "inputleap/ServerArgs.h"
 #include "inputleap/option_types.h"
 #include "inputleap/protocol_types.h"
+#include "net/IDataSocket.h"
+#include "net/IListenSocket.h"
 #include "net/ISocketFactory.h"
 #include "server/ClientConnectionByStream.h"
 #include "server/ClientProxy1_6.h"
