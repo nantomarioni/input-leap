@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include "inputleap/KeepAwake.h"
+#include "../inputleap/KeepAwake.h"
 #include "inputleap/option_types.h"
 
 #include <chrono>

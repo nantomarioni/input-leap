@@ -17,7 +17,7 @@
 #pragma once
 
 #include "DisplayGeometry.h"
-#include "inputleap/KeepAwake.h"
+#include "../inputleap/KeepAwake.h"
 #include <chrono>
 #include <cstdint>
 #include <deque>
