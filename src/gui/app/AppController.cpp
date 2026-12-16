@@ -843,12 +843,6 @@ bool AppController::buildLaunch(QString& program, QStringList& arguments, QStrin
         if (m_settings->scrollStep() != 120) {
             arguments << QStringLiteral("--yscroll") << QString::number(m_settings->scrollStep());
         }
-        arguments << QStringLiteral("[%1]:%2").arg(host).arg(serverPort());
-    }
-    return true;
-}
-
-void AppController::start()
         if (m_settings->restrictedClient()) {
             if (!m_settings->cryptoEnabled()) {
                 error = tr("A restricted client needs TLS: turn encryption on, or restricted mode off");
@@ -856,6 +850,12 @@ void AppController::start()
             }
             arguments << QStringLiteral("--restricted");
         }
+        arguments << QStringLiteral("[%1]:%2").arg(host).arg(serverPort());
+    }
+    return true;
+}
+
+void AppController::start()
 {
     if (m_runState == Starting || m_runState == Running || m_runState == Stopping) {
         return;
@@ -1326,15 +1326,15 @@ QJsonObject AppController::handleSyncRequest(const QString& peer, const QString&
         return ack;
     };
     const QString me = screenName();
+    if (role() == Client && m_settings->restrictedClient()) {
+        return answer(false, tr("%1 is a restricted client: its settings can only be changed on it").arg(me));
+    }
     if (access < SyncService::Write) {
         return answer(false, tr("%1 may read %2's settings but not change them: its certificate is not trusted here").arg(peer, me));
     }
     // a request the server relayed names who asked
     const QString relayedBy = body.value(QStringLiteral("by")).toString();
     const QString by = relayedBy.isEmpty() || relayedBy == peer ? peer : tr("%1 (via %2)").arg(relayedBy, peer);
-    if (role() == Client && m_settings->restrictedClient()) {
-        return answer(false, tr("%1 is a restricted client: its settings can only be changed on it").arg(me));
-    }
     const QString coreWord = role() == Server ? tr("server") : tr("client");
 
     if (kind == QLatin1String("relay")) {
@@ -1692,6 +1692,7 @@ void AppController::publishSync()
     settings.insert(QStringLiteral("serverHostname"), m_settings->serverHostname());
     settings.insert(QStringLiteral("discovery"), m_settings->discovery());
     settings.insert(QStringLiteral("scrollStep"), m_settings->scrollStep());
+    settings.insert(QStringLiteral("restrictedClient"), role() == Client && m_settings->restrictedClient());
     settings.insert(QStringLiteral("overlayHints"), m_settings->overlayHints());
     settings.insert(QStringLiteral("logLevel"), m_settings->logLevel());
     settings.insert(QStringLiteral("logLevelName"), m_settings->logLevelName());
@@ -1703,7 +1704,6 @@ void AppController::publishSync()
     settings.insert(QStringLiteral("requireClientCertificate"), m_settings->requireClientCertificate());
     settings.insert(QStringLiteral("version"), m_version);
     settings.insert(QStringLiteral("platform"), Platform::name());
-    settings.insert(QStringLiteral("restrictedClient"), role() == Client && m_settings->restrictedClient());
     settings.insert(QStringLiteral("addresses"), QJsonArray::fromStringList(m_addresses));
     settings.insert(QStringLiteral("fingerprint"), m_identity->sha256());
     m_sync->setDocument(QStringLiteral("settings"), settings);
