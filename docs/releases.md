@@ -13,6 +13,12 @@ Two channels:
 - **Stable (optional):** pushing a `v*` tag creates a permanent Release —
   used only to bless known-good builds.
 
+Both platforms build on GitHub's runners. When hosted macOS runners are
+unavailable or out of minutes, build macOS on the maintainer's Mac instead:
+start its runner (`cd ~/actions-runner-input-leap && ./run.sh --once`), then run
+the Release workflow by hand on `main` with `mac_runner` = `self-hosted`
+(Actions → Release → Run workflow). Pushes always use GitHub's runner.
+
 The macOS bundle is **codesigned with a stable self-signed identity**
 ("InputLeap Fork", secrets `MACOS_CERT_P12` / `MACOS_CERT_P12_PASSWORD`) so TCC
 permissions (Accessibility / Input Monitoring) survive updates; the dmg is

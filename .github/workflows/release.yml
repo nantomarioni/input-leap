@@ -2,7 +2,14 @@ name: Release
 
 on:
   workflow_dispatch:
-    inputs: {}
+    inputs:
+      mac_runner:
+        description: 'Where to build macOS (self-hosted: the maintainer''s Mac, its runner must be started)'
+        type: choice
+        options:
+          - github
+          - self-hosted
+        default: github
   push:
     branches:
       - main
@@ -22,10 +29,10 @@ env:
 jobs:
   mac-build:
     name: ${{ matrix.name}}
-    # For now the macOS build runs on the maintainer's own Mac (a self-hosted
-    # runner labelled input-leap-mac): hosted macOS arm64 runners were not
-    # being assigned. Set this back to ${{ matrix.os }} to use GitHub's.
-    runs-on: [self-hosted, macOS, ARM64, input-leap-mac]
+    # GitHub's runner, unless a manual run asks for the maintainer's own Mac
+    # (labelled input-leap-mac): the fallback for when hosted macOS runners are
+    # unavailable or out of minutes. The steps below must work on both.
+    runs-on: ${{ inputs.mac_runner == 'self-hosted' && fromJSON('["self-hosted", "macOS", "ARM64", "input-leap-mac"]') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
