@@ -346,6 +346,7 @@ void AppController::reloadMirror()
     } else if (m_mirrorAvailable) {
         m_mirror->loadJson(QJsonObject());
     }
+    m_mirrorBase = available ? m_mirror->toJson() : QJsonObject();
     m_mirrorAvailable = available;
     updateMirrorAccess();
     emit layoutSourceChanged();
@@ -354,6 +355,8 @@ void AppController::reloadMirror()
 
 // A client edited its copy of the server's configuration: the whole of it
 // goes to the server, which checks it, saves it and shares it with everyone.
+// The copy it started from goes too, so the server takes only what changed
+// here and keeps what changed there meanwhile.
 void AppController::sendServerConfig()
 {
     if (role() != Client || !m_sync->serverConnected()) {
@@ -361,6 +364,9 @@ void AppController::sendServerConfig()
     }
     QJsonObject body;
     body.insert(QStringLiteral("layout"), m_mirror->toJson());
+    if (!m_mirrorBase.isEmpty()) {
+        body.insert(QStringLiteral("base"), m_mirrorBase);
+    }
     ++m_configInFlight;
     m_sync->request(m_sync->serverName(), QStringLiteral("set-config"), body, [this](const QJsonObject& ack) {
         m_configInFlight = qMax(0, m_configInFlight - 1);
@@ -1343,7 +1349,12 @@ QJsonObject AppController::handleSyncRequest(const QString& peer, const QString&
     if (kind == QLatin1String("set-config")) {
         if (role() != Server) return answer(false, tr("%1 is not the server").arg(me));
         QString error;
-        if (!m_layout->replaceWith(body.value(QStringLiteral("layout")).toObject(), &error)) {
+        QJsonObject layout = body.value(QStringLiteral("layout")).toObject();
+        if (body.value(QStringLiteral("base")).isObject()) {
+            // the client's copy may predate changes made here or by others
+            layout = LayoutModel::mergeEdits(body.value(QStringLiteral("base")).toObject(), layout, m_layout->toJson());
+        }
+        if (!m_layout->replaceWith(layout, &error)) {
             return answer(false, tr("%1 refused the layout: %2").arg(me, error));
         }
         log(tr("%1 changed the layout").arg(by));

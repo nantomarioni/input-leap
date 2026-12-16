@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTextStream>
 
 #include <algorithm>
@@ -1780,6 +1781,85 @@ QJsonObject LayoutModel::toJson() const
         json.insert(QStringLiteral("hotkeyData"), hotkeyData);
     }
     return json;
+}
+
+namespace {
+
+QJsonValue mergeValue(const QJsonValue& base, const QJsonValue& mine, const QJsonValue& theirs);
+
+QJsonObject mergeObject(const QJsonObject& base, const QJsonObject& mine, const QJsonObject& theirs)
+{
+    QJsonObject merged = theirs;
+    QStringList keys = mine.keys();
+    for (const QString& key : base.keys()) {
+        if (!keys.contains(key)) keys << key;
+    }
+    for (const QString& key : keys) {
+        const QJsonValue value = mergeValue(base.value(key), mine.value(key), theirs.value(key));
+        if (value.isUndefined()) {
+            merged.remove(key);
+        } else {
+            merged.insert(key, value);
+        }
+    }
+    return merged;
+}
+
+// one value: unchanged by the client, the server's; changed, the client's
+QJsonValue mergeValue(const QJsonValue& base, const QJsonValue& mine, const QJsonValue& theirs)
+{
+    if (mine == base) return theirs;
+    if (theirs == base || theirs == mine) return mine;
+    if (mine.isObject() && theirs.isObject()) {
+        return mergeObject(base.toObject(), mine.toObject(), theirs.toObject());
+    }
+    return mine;
+}
+
+QJsonArray mergeScreens(const QJsonArray& base, const QJsonArray& mine, const QJsonArray& theirs)
+{
+    auto byName = [](const QJsonArray& screens) {
+        QHash<QString, QJsonObject> map;
+        for (const QJsonValue& value : screens) {
+            const QJsonObject o = value.toObject();
+            const QString name = o.value(QStringLiteral("name")).toString();
+            if (!map.contains(name)) map.insert(name, o);   // loadJson keeps the first too
+        }
+        return map;
+    };
+    const QHash<QString, QJsonObject> b = byName(base), m = byName(mine), t = byName(theirs);
+    QJsonArray merged;
+    QSet<QString> seen;
+    // the server's order, then the computers the client added
+    for (const QJsonArray* list : {&theirs, &mine}) {
+        for (const QJsonValue& value : *list) {
+            const QString name = value.toObject().value(QStringLiteral("name")).toString();
+            if (seen.contains(name)) continue;
+            seen.insert(name);
+            const bool inBase = b.contains(name), inMine = m.contains(name), inTheirs = t.contains(name);
+            if (inBase && !inMine) continue;                          // the client removed it
+            if (inBase && !inTheirs && m.value(name) == b.value(name)) continue;   // the server did
+            if (!inTheirs) {
+                merged << m.value(name);
+            } else if (!inMine) {
+                merged << t.value(name);
+            } else {
+                merged << mergeObject(b.value(name), m.value(name), t.value(name));
+            }
+        }
+    }
+    return merged;
+}
+
+} // namespace
+
+QJsonObject LayoutModel::mergeEdits(const QJsonObject& base, const QJsonObject& mine, const QJsonObject& theirs)
+{
+    QJsonObject merged = mergeObject(base, mine, theirs);
+    merged.insert(QStringLiteral("screens"),
+                  mergeScreens(base.value(QStringLiteral("screens")).toArray(), mine.value(QStringLiteral("screens")).toArray(),
+                               theirs.value(QStringLiteral("screens")).toArray()));
+    return merged;
 }
 
 bool LayoutModel::replaceWith(const QJsonObject& json, QString* error)

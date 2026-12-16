@@ -353,6 +353,11 @@ public:
     // options and hotkeys, checked and saved; its own name stays. False (and
     // nothing changed) when it is not a configuration.
     bool replaceWith(const QJsonObject& json, QString* error = nullptr);
+    // A client's edits (its copy as loaded, base, and as edited, mine) laid
+    // over what the server holds now (theirs), which may be newer than base:
+    // what the client left alone keeps the server's value, what it changed
+    // takes the client's. Screens match by name; other arrays are one value.
+    static QJsonObject mergeEdits(const QJsonObject& base, const QJsonObject& mine, const QJsonObject& theirs);
     // A configuration file in the core's format (section: screens / links /
     // aliases / options): screens, options and hotkeys as written, desktops
     // laid out from the links (sizes from their ranges). For a mirror.

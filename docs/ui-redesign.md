@@ -337,9 +337,13 @@ be changed from any of them; a change takes effect at once everywhere.
   `App.layout` is its copy of the server's (`m_mirror`, loaded from the
   `server-config` snapshot), editable when the server grants Write. Every
   edit (`LayoutModel::edited`, emitted from `save()`, never from a load)
-  sends the whole configuration as `set-config`, batched over 300 ms; the
-  server checks it (`LayoutModel::replaceWith`: names, counts), saves it and
-  shares it again. Hotkeys travel whole (`hotkeyData`, `Hotkey::toJson`).
+  sends the whole configuration as `set-config`, batched over 300 ms, with
+  the copy it was made from (`base`, the copy as last loaded). The server
+  lays only what changed since `base` over what it holds now
+  (`LayoutModel::mergeEdits`: screens by name, a field both changed takes
+  the client's), so a stale copy never undoes newer edits; it then checks
+  the result (`LayoutModel::replaceWith`: names, counts), saves it and
+  shares it again. A request without `base` (an older client) replaces. Hotkeys travel whole (`hotkeyData`, `Hotkey::toJson`).
   While edits are in flight the copy ignores the server's snapshots and
   reloads after the answer; a refused edit reloads what the server holds.
 - **The server's own settings** (port, address, TLS, client certificates,

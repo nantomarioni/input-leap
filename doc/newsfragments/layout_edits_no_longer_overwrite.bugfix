@@ -1,0 +1,1 @@
+Editing the layout on a client no longer undoes changes made meanwhile on the server or on another client (a modifier remapping, say): the server now takes only what that client changed and keeps the rest as it holds it.

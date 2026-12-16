@@ -295,6 +295,7 @@ private:
     QString m_launchSignature;                // what the running core was started with
     int m_configInFlight = 0;                 // edits sent to the server, not answered yet
     bool m_mirrorStale = false;               // the server shared a newer one meanwhile
+    QJsonObject m_mirrorBase;                 // the copy as last loaded: what edits are measured from
     QSet<QString> m_rejectedSyncPeers;        // fingerprints refused write access this session
     QVector<DisplayConfig> m_localDisplays;
     QString m_advertisedDisplays;

@@ -922,3 +922,76 @@ TEST(LayoutModel, displayReportsCarryRealSizes)
     const QVector<DisplayConfig> odd = LayoutModel::cleanDisplays({DisplayConfig{0, 0, 100, 100, 50, 0}});
     EXPECT_EQ(odd[0].mmWidth, 0);
 }
+
+TEST(LayoutModel, aStaleClientCopyKeepsTheServersNewerEdits)
+{
+    Store store;
+    LayoutModel server(&store.settings);
+    server.setServerName(QStringLiteral("desk-win"));
+    server.ensureServerPlaced();
+    EXPECT_TRUE(server.placeNextTo(QStringLiteral("macbook"), QStringLiteral("desk-win"), LayoutModel::Right));
+
+    // a client loads its copy...
+    LayoutModel mirror(nullptr);
+    mirror.loadJson(server.toJson());
+    const QJsonObject base = mirror.toJson();
+
+    // ...the server swaps the Mac's Alt and Super meanwhile...
+    const int mac = server.indexOf(QStringLiteral("macbook"));
+    QVariantMap swap;
+    swap.insert(QStringLiteral("modifiers"), QVariantList{ScreenConfig::Shift, ScreenConfig::Ctrl, ScreenConfig::Super,
+                                                          ScreenConfig::Meta, ScreenConfig::Alt});
+    EXPECT_TRUE(server.setScreenSettings(mac, swap));
+
+    // ...and the client, not yet told, changes something else
+    mirror.setSwitchDelay(400);
+    mirror.setHasSwitchDelay(true);
+
+    const QJsonObject merged = LayoutModel::mergeEdits(base, mirror.toJson(), server.toJson());
+    EXPECT_TRUE(server.replaceWith(merged));
+    const QVariantList modifiers = server.screenSettings(mac).value(QStringLiteral("modifiers")).toList();
+    EXPECT_EQ(modifiers.value(ScreenConfig::Alt).toInt(), int(ScreenConfig::Super));
+    EXPECT_EQ(modifiers.value(ScreenConfig::Super).toInt(), int(ScreenConfig::Alt));
+    EXPECT_TRUE(server.hasSwitchDelay());
+    EXPECT_EQ(server.switchDelay(), 400);
+}
+
+TEST(LayoutModel, mergeEditsTakesWhatTheClientChanged)
+{
+    auto screen = [](const QString& name, int x, const QJsonArray& modifiers) {
+        QJsonObject o;
+        o.insert(QStringLiteral("name"), name);
+        o.insert(QStringLiteral("x"), x);
+        o.insert(QStringLiteral("modifiers"), modifiers);
+        return o;
+    };
+    auto config = [](const QJsonArray& screens, int delay) {
+        QJsonObject options;
+        options.insert(QStringLiteral("switchDelay"), delay);
+        QJsonObject o;
+        o.insert(QStringLiteral("screens"), screens);
+        o.insert(QStringLiteral("options"), options);
+        return o;
+    };
+    const QJsonArray plain{0, 1, 2, 3, 4};
+    const QJsonArray swapped{0, 1, 4, 3, 2};
+
+    const QJsonObject base = config({screen("a", 0, plain), screen("b", 1, plain), screen("c", 2, plain)}, 250);
+    // the client moves b, removes c, adds d, and changes the delay
+    const QJsonObject mine = config({screen("a", 0, plain), screen("b", 5, plain), screen("d", 3, plain)}, 300);
+    // the server swaps b's modifiers, adds e, and changes the delay too
+    const QJsonObject theirs = config({screen("a", 0, plain), screen("b", 1, swapped), screen("c", 2, plain), screen("e", 4, plain)}, 500);
+
+    const QJsonObject merged = LayoutModel::mergeEdits(base, mine, theirs);
+    const QJsonArray screens = merged.value(QStringLiteral("screens")).toArray();
+    QStringList names;
+    for (const QJsonValue& v : screens) names << v.toObject().value(QStringLiteral("name")).toString();
+    EXPECT_EQ(names, (QStringList{"a", "b", "e", "d"}));
+    EXPECT_EQ(screens[1].toObject().value(QStringLiteral("x")).toInt(), 5);
+    EXPECT_EQ(screens[1].toObject().value(QStringLiteral("modifiers")).toArray(), swapped);
+    // both changed it: the client's edit is the newer intent
+    EXPECT_EQ(merged.value(QStringLiteral("options")).toObject().value(QStringLiteral("switchDelay")).toInt(), 300);
+
+    // nothing changed on the client: the server's configuration as it is
+    EXPECT_EQ(LayoutModel::mergeEdits(base, base, theirs), theirs);
+}
