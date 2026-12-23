@@ -37,6 +37,7 @@
 
 class QQmlEngine;
 class QJSEngine;
+class FileClipboard;
 class QTimer;
 struct CoreEvent;
 namespace inputleap { namespace fork_gui { class UpdateChecker; } }
@@ -259,6 +260,11 @@ private:
     int restartClients(const QString& by);
     void requestTo(const QString& computer, const QString& kind, const QJsonObject& body, SyncService::AckHandler handler);
     void sendServerConfig();
+    bool fileTrialOn() const;
+    bool cursorHere() const;
+    void sendCopiedFiles(const QStringList& paths);
+    QJsonObject receiveFiles(const QString& peer, const QJsonObject& body);
+    void publishReceivedFiles();
     void reloadMirror();
     void updateMirrorAccess();
     void applyIfChanged();
@@ -278,6 +284,10 @@ private:
     Discovery* m_discovery = nullptr;
     CoreProcess* m_core = nullptr;
     SyncService* m_sync = nullptr;
+    FileClipboard* m_fileClipboard = nullptr;
+    QTimer* m_publishFilesTimer = nullptr;
+    QStringList m_receivedFiles;              // waiting for the cursor to come here
+    QString m_receivedFrom;
     LayoutModel* m_mirror = nullptr;
     bool m_mirrorAvailable = false;
     bool m_dryRun = false;

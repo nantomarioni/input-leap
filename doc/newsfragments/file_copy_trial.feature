@@ -1,0 +1,1 @@
+File copy trial, off by default ("File copy trial" on the Settings page, needed on both computers): copy up to 20 small files (512 KB in all, no folders) on the server or a client and paste them on the other once the cursor is there. The two computers must trust each other's certificates; a restricted client neither sends nor receives files.

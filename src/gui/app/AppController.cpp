@@ -20,6 +20,8 @@
 #include "CoreEventParser.h"
 #include "CoreProcess.h"
 #include "Discovery.h"
+#include "FileClipboard.h"
+#include "FileTrial.h"
 #include "KeyCaptureItem.h"
 #include "LayoutModel.h"
 #include "LogModel.h"
@@ -27,6 +29,7 @@
 #include "TlsIdentity.h"
 #include "common/DataDirectories.h"
 #include "../../fork/gui/NotificationRouter.h"
+#include "../../fork/gui/OverlayNotification.h"
 #include "../../fork/gui/UpdateChecker.h"
 
 #include <QClipboard>
@@ -56,6 +59,9 @@ namespace {
 AppController* s_instance = nullptr;
 const int kMaxUnexpectedExits = 5;
 const int kRestartDelayMs = 1000;
+// The core sends its own clipboard when the cursor arrives, and would replace
+// files put there before it.
+const int kPublishFilesDelayMs = 1500;
 } // namespace
 
 AppController* AppController::instance()
@@ -187,6 +193,18 @@ AppController::AppController(QObject* parent) :
             }
         } else if (m_sync->serverConnected()) {
             m_settings->setKnownServerName(serverAddress(), m_sync->serverName());
+        }
+    });
+    m_fileClipboard = new FileClipboard(this);
+    m_publishFilesTimer = new QTimer(this);
+    m_publishFilesTimer->setSingleShot(true);
+    m_publishFilesTimer->setInterval(kPublishFilesDelayMs);
+    connect(m_fileClipboard, &FileClipboard::filesCopied, this, &AppController::sendCopiedFiles);
+    connect(m_publishFilesTimer, &QTimer::timeout, this, &AppController::publishReceivedFiles);
+    connect(m_settings, &AppSettings::changed, this, [this]() { m_fileClipboard->setWatching(!m_dryRun && fileTrialOn()); });
+    connect(this, &AppController::stateChanged, this, [this]() {
+        if (!m_receivedFiles.isEmpty() && !m_publishFilesTimer->isActive() && cursorHere()) {
+            m_publishFilesTimer->start();
         }
     });
     connect(m_discovery, &Discovery::peerResolved, this, &AppController::onPeerResolved);
@@ -728,6 +746,7 @@ void AppController::startup()
     }
     startSync();
     startDiscovery();
+    m_fileClipboard->setWatching(fileTrialOn());
     if (m_settings->launchAtLogin()) {
         Platform::setLaunchAtLogin(true);   // keeps the entry current (path, --hidden)
     }
@@ -1362,6 +1381,9 @@ QJsonObject AppController::handleSyncRequest(const QString& peer, const QString&
     }
     if (kind == QLatin1String("action")) {
         const QString action = body.value(QStringLiteral("action")).toString();
+        if (action == QLatin1String("fileTrial")) {
+            return receiveFiles(peer, body);
+        }
         log(tr("%1 asked for %2").arg(by, action));
         if (action == QLatin1String("restart")) {
             if (!running()) return answer(false, tr("%1 is not running its %2").arg(me, coreWord));
@@ -1397,6 +1419,115 @@ QJsonObject AppController::handleSyncRequest(const QString& peer, const QString&
         return answer(false, tr("%1 does not understand %2").arg(me, kind));
     }
     return applySetting(by, body.value(QStringLiteral("key")).toString(), body.value(QStringLiteral("value")));
+}
+
+// ---- file copy trial (docs/file-copy.md, step F0) ---------------------------------
+
+bool AppController::fileTrialOn() const
+{
+    return m_settings->fileCopyTrial() && !(role() == Client && m_settings->restrictedClient());
+}
+
+bool AppController::cursorHere() const
+{
+    const QString active = role() == Server ? m_activeScreen : m_sync->serverState().value(QStringLiteral("activeScreen")).toString();
+    if (active.isEmpty()) {
+        return role() == Server;   // it starts there
+    }
+    return active.compare(screenName(), Qt::CaseInsensitive) == 0;
+}
+
+// The server sends to its clients, a client to the server.
+void AppController::sendCopiedFiles(const QStringList& paths)
+{
+    if (!fileTrialOn()) {
+        return;
+    }
+    m_receivedFiles.clear();   // a copy made here is newer
+    log(tr("file trial: %n file(s) copied here", "", int(paths.size())));
+    QString error;
+    QJsonObject body = FileTrial::pack(paths, &error);
+    if (body.isEmpty()) {
+        log(tr("file trial: not sent, %1").arg(error), QStringLiteral("WARNING"));
+        if (m_settings->overlayHints()) {
+            inputleap::fork_gui::OverlayNotification::instance()->showTransient(
+                tr("Files not sent: %1").arg(error), inputleap::fork_gui::OverlayNotification::Tone::Warning, 4000);
+        }
+        return;
+    }
+    body.insert(QStringLiteral("action"), QStringLiteral("fileTrial"));
+    int sent = 0;
+    const QVariantList peers = m_sync->peers();
+    for (const QVariant& p : peers) {
+        const QVariantMap peer = p.toMap();
+        const QString name = peer.value(QStringLiteral("name")).toString();
+        if (peer.value(QStringLiteral("settings")).toMap().value(QStringLiteral("restrictedClient")).toBool()) {
+            continue;
+        }
+        // files go only where both computers trust each other's certificate
+        if (peer.value(QStringLiteral("access")).toInt() < SyncService::Write
+            || peer.value(QStringLiteral("accessThere")).toInt() < SyncService::Write) {
+            log(tr("file trial: not sent to %1, the two computers must trust each other's certificate").arg(name), QStringLiteral("WARNING"));
+            continue;
+        }
+        ++sent;
+        m_sync->request(name, QStringLiteral("action"), body, [this, name](const QJsonObject& ack) {
+            const bool ok = ack.value(QStringLiteral("ok")).toBool();
+            log(tr("file trial: %1").arg(ack.value(QStringLiteral("text")).toString()), ok ? QStringLiteral("INFO") : QStringLiteral("WARNING"));
+        });
+    }
+    if (sent == 0) {
+        log(tr("file trial: no computer to send to"), QStringLiteral("WARNING"));
+    }
+}
+
+// The caller has checked that the peer has Write access here.
+QJsonObject AppController::receiveFiles(const QString& peer, const QJsonObject& body)
+{
+    auto answer = [](bool ok, const QString& text) {
+        QJsonObject ack;
+        ack.insert(QStringLiteral("ok"), ok);
+        ack.insert(QStringLiteral("text"), text);
+        return ack;
+    };
+    const QString me = screenName();
+    if (!fileTrialOn()) {
+        return answer(false, tr("the file copy trial is off on %1").arg(me));
+    }
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/Received");
+    // earlier transfers; a recent one may still be on the clipboard
+    const QFileInfoList old = QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks);
+    for (const QFileInfo& folder : old) {
+        if (folder.lastModified().secsTo(QDateTime::currentDateTime()) > 24 * 3600) {
+            QDir(folder.filePath()).removeRecursively();
+        }
+    }
+    QString error;
+    const QStringList paths = FileTrial::unpack(body, root, &error);
+    if (paths.isEmpty()) {
+        log(tr("file trial: refused files from %1: %2").arg(peer, error), QStringLiteral("WARNING"));
+        return answer(false, tr("%1 refused the files: %2").arg(me, error));
+    }
+    m_receivedFiles = paths;
+    m_receivedFrom = peer;
+    log(tr("file trial: %n file(s) received from %1", "", int(paths.size())).arg(peer));
+    emit stateChanged();   // the cursor may be here already
+    return answer(true, tr("%1 has the files, ready to paste once the cursor is there").arg(me));
+}
+
+void AppController::publishReceivedFiles()
+{
+    if (m_receivedFiles.isEmpty() || !fileTrialOn() || !cursorHere()) {
+        return;   // the next arrival starts the wait again
+    }
+    m_fileClipboard->publish(m_receivedFiles);
+    log(tr("file trial: %n file(s) from %1 on the clipboard", "", int(m_receivedFiles.size())).arg(m_receivedFrom));
+    if (m_settings->overlayHints()) {
+        inputleap::fork_gui::OverlayNotification::instance()->showTransient(
+            tr("%n file(s) from %1 ready to paste", "", int(m_receivedFiles.size())).arg(m_receivedFrom),
+            inputleap::fork_gui::OverlayNotification::Tone::Success);
+    }
+    m_receivedFiles.clear();
 }
 
 // One of this computer's settings, from another window (by) or, on the

@@ -35,9 +35,9 @@ if (WIN32)
     set_property(SOURCE res/win/InputLeap.rc PROPERTY COMPILE_FLAGS /nologo)
     set(GUI_PLATFORM_SOURCES app/Platform_win.cpp)
 elseif (APPLE)
-    set(GUI_PLATFORM_SOURCES app/Platform_mac.cpp ../fork/gui/OverlayNotification_mac.mm)
+    set(GUI_PLATFORM_SOURCES app/Platform_mac.cpp app/FileClipboard_mac.mm ../fork/gui/OverlayNotification_mac.mm)
     # AppKit must not land in a C++ unity batch
-    set_source_files_properties(../fork/gui/OverlayNotification_mac.mm PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
+    set_source_files_properties(app/FileClipboard_mac.mm ../fork/gui/OverlayNotification_mac.mm PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
 else()
     set(GUI_PLATFORM_SOURCES app/Platform_other.cpp)
 endif()
@@ -50,6 +50,8 @@ set(GUI_MODEL_SOURCES
     app/AppSettings.h
     app/CoreEventParser.cpp
     app/CoreEventParser.h
+    app/FileTrial.cpp
+    app/FileTrial.h
     app/Hotkey.cpp
     app/Hotkey.h
     app/KeySequence.cpp
@@ -69,6 +71,8 @@ qt_add_executable(input-leap WIN32
     app/Discovery.cpp
     app/Discovery.h
     app/ElevateMode.h
+    app/FileClipboard.cpp
+    app/FileClipboard.h
     app/Ipc.cpp
     app/Ipc.h
     app/IpcClient.cpp
@@ -225,6 +229,7 @@ if (INPUTLEAP_BUILD_TESTS)
         test/CoreEventParserTests.cpp
         test/LayoutModelTests.cpp
         test/AppSettingsTests.cpp
+        test/FileTrialTests.cpp
         test/SyncServiceTests.cpp
         app/SyncService.cpp
         ${GUI_MODEL_SOURCES}

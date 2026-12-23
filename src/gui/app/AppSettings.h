@@ -64,6 +64,7 @@ class AppSettings : public QObject
     Q_PROPERTY(QString updateChannel READ updateChannel WRITE setUpdateChannel NOTIFY changed)
     Q_PROPERTY(bool autoCheckUpdates READ autoCheckUpdates WRITE setAutoCheckUpdates NOTIFY changed)
     Q_PROPERTY(bool logDrawerOpen READ logDrawerOpen WRITE setLogDrawerOpen NOTIFY changed)
+    Q_PROPERTY(bool fileCopyTrial READ fileCopyTrial WRITE setFileCopyTrial NOTIFY changed)
     Q_PROPERTY(bool syncEnabled READ syncEnabled WRITE setSyncEnabled NOTIFY changed)
 
 public:
@@ -110,6 +111,7 @@ public:
     QString updateChannel() const;
     bool autoCheckUpdates() const;
     bool logDrawerOpen() const;
+    bool fileCopyTrial() const;     // docs/file-copy.md, step F0
     bool syncEnabled() const;       // share settings with the trusted computers (the GUI channel)
     qint64 corePid() const;         // the core this window launched last (0 when none), to reap an orphan
     void setCorePid(qint64 pid);
@@ -151,6 +153,7 @@ public slots:
     void setOverlayHints(bool on);
     void setSystemNotifications(bool on);
     void setClipboardHint(bool on);
+    void setFileCopyTrial(bool on);
     void setUpdateChannel(const QString& channel);
     void setAutoCheckUpdates(bool on);
     void setLogDrawerOpen(bool on);

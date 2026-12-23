@@ -64,6 +64,11 @@ ScrollView {
                     hint: qsTr("Over TLS with this computer's certificate, read-only: the server's configuration shows on its clients, each computer's own settings on the others.")
                     Switch { checked: App.settings.syncEnabled; onToggled: App.settings.syncEnabled = checked }
                 }
+                SettingRow {
+                    label: qsTr("File copy trial")
+                    hint: qsTr("Copy small files here, paste them on the server or its clients. Up to 512 KB, no folders. Turn it on at both ends.")
+                    Switch { checked: App.settings.fileCopyTrial; onToggled: App.settings.fileCopyTrial = checked }
+                }
             }
 
             Card {

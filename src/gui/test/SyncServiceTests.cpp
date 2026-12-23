@@ -14,11 +14,13 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "FileTrial.h"
 #include "SyncService.h"
 
 #include "net/SecureUtils.h"
 
 #include <QElapsedTimer>
+#include <QFile>
 #include <QJsonObject>
 #include <QSslCertificate>
 #include <QSslSocket>
@@ -305,4 +307,60 @@ TEST(SyncService, relaysRequestsBetweenClientsThroughTheServer)
     clientAccess = SyncService::None;
     server.reevaluateAccess();
     ASSERT_TRUE(waitFor([&]() { return server.connectedCount() == 0; }));
+}
+
+// The largest message of the file copy trial fits the channel, both ways.
+TEST(SyncService, carriesTheLargestFileTrialMessage)
+{
+    if (!QSslSocket::supportsSsl()) {
+        GTEST_SKIP() << "no TLS backend in this Qt";
+    }
+    QTemporaryDir dir, received;
+    const QString serverPem = makeCertificate(dir, QStringLiteral("server"));
+    const QString clientPem = makeCertificate(dir, QStringLiteral("client"));
+    QByteArray content;
+    while (content.size() < FileTrial::kMaxBytes) {
+        content.append(char(content.size() * 31 % 251));
+    }
+    QFile source(dir.filePath(QStringLiteral("photo.png")));
+    ASSERT_TRUE(source.open(QIODevice::WriteOnly));
+    source.write(content);
+    source.close();
+
+    QStringList paths;
+    auto setUp = [&](SyncService& service, const QString& pem, const QString& name, const QString& role) {
+        ASSERT_TRUE(service.setIdentity(pem));
+        service.setLocalInfo(name, role, QStringLiteral("test"));
+        service.setTrustCheck([](const QString&, const QString&, bool) { return SyncService::Write; });
+        service.setRequestHandler([&](const QString&, const QString&, const QJsonObject& body, int) {
+            QString error;
+            paths = FileTrial::unpack(body, received.path(), &error);
+            QJsonObject ack;
+            ack.insert(QStringLiteral("ok"), !paths.isEmpty());
+            ack.insert(QStringLiteral("text"), error);
+            return ack;
+        });
+        ASSERT_TRUE(service.start());
+    };
+    SyncService server, client;
+    setUp(server, serverPem, QStringLiteral("desk-win"), QStringLiteral("server"));
+    setUp(client, clientPem, QStringLiteral("macbook"), QStringLiteral("client"));
+    client.connectTo(QStringLiteral("desk-win"), QStringLiteral("127.0.0.1"), quint16(server.port()));
+    ASSERT_TRUE(waitFor([&]() { return client.serverConnected() && server.connectedCount() == 1; }));
+
+    QString error;
+    const QJsonObject body = FileTrial::pack({source.fileName()}, &error);
+    ASSERT_FALSE(body.isEmpty()) << error.toStdString();
+    for (const bool fromServer : {true, false}) {
+        paths.clear();
+        QJsonObject gotAck;
+        (fromServer ? server : client).request(fromServer ? QStringLiteral("macbook") : QStringLiteral("desk-win"), QStringLiteral("action"), body,
+                                               [&](const QJsonObject& ack) { gotAck = ack; });
+        ASSERT_TRUE(waitFor([&]() { return !gotAck.isEmpty(); }));
+        EXPECT_TRUE(gotAck.value(QStringLiteral("ok")).toBool()) << gotAck.value(QStringLiteral("text")).toString().toStdString();
+        ASSERT_EQ(paths.size(), 1);
+        QFile copy(paths.first());
+        ASSERT_TRUE(copy.open(QIODevice::ReadOnly));
+        EXPECT_EQ(copy.readAll(), content);
+    }
 }
