@@ -28,7 +28,7 @@
 
 namespace inputleap {
 
-OSXClipboard::OSXClipboard() :
+OSXClipboard::OSXClipboard(CFStringRef name) :
     m_time(0),
     m_pboard(nullptr)
 {
@@ -39,7 +39,7 @@ OSXClipboard::OSXClipboard() :
 
 
 
-    OSStatus createErr = PasteboardCreate(kPasteboardClipboard, &m_pboard);
+    OSStatus createErr = PasteboardCreate(name, &m_pboard);
     if (createErr != noErr) {
         LOG_DEBUG("failed to create clipboard reference: error %i", createErr);
         LOG_ERR("unable to connect to pasteboard, clipboard sharing disabled");
@@ -88,6 +88,20 @@ OSXClipboard::synchronize()
         return true;
     }
     return false;
+}
+
+bool
+OSXClipboard::hasFiles() const
+{
+    if (m_pboard == nullptr)
+        return false;
+
+    PasteboardItemID item;
+    if (PasteboardGetItemIdentifier(m_pboard, (CFIndex) 1, &item) != noErr)
+        return false;
+
+    PasteboardFlavorFlags flags;
+    return PasteboardGetItemFlavorFlags(m_pboard, item, CFSTR("public.file-url"), &flags) == noErr;
 }
 
 void OSXClipboard::add(EFormat format, const std::string& data)

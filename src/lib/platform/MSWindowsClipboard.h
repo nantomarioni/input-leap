@@ -56,6 +56,9 @@ public:
     //! Test if clipboard is owned by InputLeap
     static bool is_owned_by_us();
 
+    //! Test if the clipboard holds copied files, which are not shared
+    static bool has_files();
+
     // IClipboard overrides
     virtual bool clear();
     virtual void add(EFormat, const std::string& data);

@@ -220,6 +220,11 @@ bool MSWindowsClipboard::is_owned_by_us()
     return (IsClipboardFormatAvailable(getOwnershipFormat()) != 0);
 }
 
+bool MSWindowsClipboard::has_files()
+{
+    return (IsClipboardFormatAvailable(CF_HDROP) != 0);
+}
+
 UINT
 MSWindowsClipboard::getOwnershipFormat()
 {

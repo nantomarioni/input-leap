@@ -31,7 +31,7 @@ class IOSXClipboardConverter;
 //! OS X clipboard implementation
 class OSXClipboard : public IClipboard {
 public:
-    OSXClipboard();
+    explicit OSXClipboard(CFStringRef name = kPasteboardClipboard);
     virtual ~OSXClipboard();
 
     // IClipboard overrides
@@ -44,6 +44,15 @@ public:
     virtual std::string get(EFormat) const;
 
     bool synchronize();
+
+    //! Test if the clipboard holds copied files
+    /*!
+    Copying a file in Finder also puts its name and its icon on the
+    clipboard.  Those are not something the user copied, so a clipboard
+    with files is not shared.
+    */
+    bool hasFiles() const;
+
 private:
     void clearConverters();
 

@@ -210,7 +210,8 @@ The trial is the **File copy trial** switch on the Settings page (off by
 default; both computers need it on). `FileClipboard` is meant to stay;
 `FileTrial` is throwaway: up to 20 files and 512 KB inside one settings
 message, sent when copied, put on the clipboard 1.5 s after the cursor
-arrives. Without F1 the core still clears the clipboard the files came from.
+arrives. F1's first two rules (files are not shared, the grab flag on Windows)
+are in the core; marking what the core writes on macOS is not.
 
 F1 is useful alone. Unit tests cover the stream, path checks, limits and the
 offer rules; pasting in Explorer and Finder needs a manual check per release.

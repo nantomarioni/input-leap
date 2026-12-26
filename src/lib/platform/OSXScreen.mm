@@ -208,6 +208,10 @@ const EventTarget* OSXScreen::get_event_target() const
 bool
 OSXScreen::getClipboard(ClipboardID, IClipboard* dst) const
 {
+	if (m_pasteboard.hasFiles()) {
+		LOG_DEBUG("not sharing the clipboard, it holds files");
+		return false;
+	}
 	Clipboard::copy(dst, &m_pasteboard);
 	return true;
 }
@@ -882,6 +886,10 @@ OSXScreen::checkClipboards()
 {
 	LOG_DEBUG2("checking clipboard");
 	if (m_pasteboard.synchronize()) {
+		if (m_pasteboard.hasFiles()) {
+			LOG_DEBUG("clipboard changed: holds files, not shared");
+			return;
+		}
 		LOG_DEBUG("clipboard changed");
         sendClipboardEvent(EventType::CLIPBOARD_GRABBED, kClipboardClipboard);
         sendClipboardEvent(EventType::CLIPBOARD_GRABBED, kClipboardSelection);

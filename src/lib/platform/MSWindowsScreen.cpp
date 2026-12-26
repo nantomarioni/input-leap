@@ -414,7 +414,12 @@ MSWindowsScreen::checkClipboards()
     // next reboot we do this double check.  clipboard ownership
     // won't be reflected on other screens until we leave but at
     // least the clipboard itself will work.
-    if (m_ownClipboard && !MSWindowsClipboard::is_owned_by_us()) {
+    //
+    // copied files are not shared.  keep m_ownClipboard as it is for them:
+    // the grab is only sent when it changes, so clearing it would leave
+    // the next text copy unannounced.
+    if (m_ownClipboard && !MSWindowsClipboard::is_owned_by_us() &&
+        !MSWindowsClipboard::has_files()) {
         LOG_DEBUG("clipboard changed: lost ownership and no notification received");
         m_ownClipboard = false;
         sendClipboardEvent(EventType::CLIPBOARD_GRABBED, kClipboardClipboard);
@@ -496,6 +501,10 @@ const EventTarget* MSWindowsScreen::get_event_target() const
 bool
 MSWindowsScreen::getClipboard(ClipboardID, IClipboard* dst) const
 {
+    if (MSWindowsClipboard::has_files()) {
+        LOG_DEBUG("not sharing the clipboard, it holds files");
+        return false;
+    }
     MSWindowsClipboard src(m_window);
     Clipboard::copy(dst, &src);
     return true;
@@ -1451,7 +1460,11 @@ MSWindowsScreen::onClipboardChange()
     // now notify client that somebody changed the clipboard (unless
     // we're the owner).
     if (!MSWindowsClipboard::is_owned_by_us()) {
-        if (m_ownClipboard) {
+        if (MSWindowsClipboard::has_files()) {
+            // see checkClipboards()
+            LOG_DEBUG("clipboard changed: holds files, not shared");
+        }
+        else if (m_ownClipboard) {
             LOG_DEBUG("clipboard changed: lost ownership");
             m_ownClipboard = false;
             sendClipboardEvent(EventType::CLIPBOARD_GRABBED, kClipboardClipboard);

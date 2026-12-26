@@ -394,7 +394,9 @@ Client::sendClipboard(ClipboardID id)
     if (clipboard.open(m_timeClipboard[id])) {
         clipboard.close();
     }
-    m_screen->getClipboard(id, &clipboard);
+    if (!m_screen->getClipboard(id, &clipboard)) {
+        return;
+    }
 
     // check time
     if (m_timeClipboard[id] == 0 ||
